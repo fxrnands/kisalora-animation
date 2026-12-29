@@ -6,7 +6,8 @@
 // Untuk mengerjakan film (gambar saja, tanpa video, selalu digambar ulang):
 //   --cek 0,40,88-120   frame tertentu ke folder check/      --langkah 3  lompat tiap 3 frame
 //   --adegan THUMB      adegan di luar film (story.js: lain) ke folder check/
-//   --ukuran penuh|setengah|kecil   bawaan setengah        --polos  tanpa subtitle        --tajam  tanpa blur gerak (untuk memeriksa)        --ke FOLDER
+//   --ringan            render lebih cepat, sedikit kurang tajam (bawaannya dihitung 1620x2880 lalu diperkecil ke 1080x1920)
+//   --ukuran tajam|penuh|setengah|kecil   bawaan setengah        --polos  tanpa subtitle        --tajam  tanpa blur gerak (untuk memeriksa)        --ke FOLDER
 //   --periksa-3d        cari benda low poly di seluruh film, tanpa menggambar. Otomatis dijalankan di setiap render; render penuh berhenti kalau masih ada (--tetap untuk memaksa)
 //   --paksa             video akhir walau tahap flow.py belum lolos, hanya kalau pemilik film memintanya
 //   --chrome            cetak lokasi Chrome yang dipakai
@@ -30,7 +31,7 @@ if (!CR) mati('Google Chrome tidak ditemukan. Pasang Chrome, atau tentukan lokas
 const FILM = JSON.parse(fs.readFileSync(path.join(AKAR, 'film.json'), 'utf8')), WEB = path.join(AKAR, 'web'), LAIN = FILM.lain || [], periksa = !!arg('periksa-3d'), cek = periksa || arg('cek') !== undefined || arg('adegan') !== undefined, kecil = !!arg('pratinjau');
 if (!cek && spawnSync('ffmpeg', ['-version']).status !== 0) mati('ffmpeg tidak ditemukan. Pasang dengan:\n  Mac      brew install ffmpeg\n  Windows  winget install Gyan.FFmpeg   (lalu buka Terminal baru)\n  Linux    sudo apt install ffmpeg');
 if (fs.existsSync(path.join(AKAR, 'tools/flow.py')) && !(cek ? arg('adegan') === 'UTAMA' : arg('paksa'))) { const r = spawnSync(WIN ? 'python' : 'python3', ['tools/flow.py', 'butuh', cek || kecil ? 'tokoh' : 'cek'], { cwd: AKAR, encoding: 'utf8' }); if (r.status) mati(r.stderr.trim().replace(/^✗ /, '')); } // video akhir baru sesudah lolos cek mutu
-const UK = { penuh: '', setengah: '#lo', kecil: '#xs' }, uk = cek ? arg('ukuran') || 'setengah' : kecil ? 'setengah' : 'penuh'; if (!(uk in UK)) mati('--ukuran harus penuh, setengah, atau kecil');
+const UK = { tajam: '#hd', penuh: '', setengah: '#lo', kecil: '#xs' }, uk = cek ? arg('ukuran') || 'setengah' : kecil ? 'setengah' : arg('ringan') ? 'penuh' : 'tajam'; if (!(uk in UK)) mati('--ukuran harus tajam, penuh, setengah, atau kecil');
 const DIR = cek ? path.resolve(typeof arg('ke') === 'string' ? arg('ke') : path.join(AKAR, 'check')) : path.join(AKAR, kecil ? 'frame-preview' : 'frame'), jalur = (n) => path.join(DIR, n < 0 ? LAIN[-1 - n] + '.png' : String(n).padStart(4, '0') + '.jpg');
 const daftar = (t) => String(t).split(',').flatMap((x) => { const [a, b = a] = x.split('-').map(Number), r = [], k = +(arg('langkah') || 1); if (!Number.isFinite(a) || !Number.isFinite(b)) mati('Nomor frame tidak dikenal: ' + x); for (let f = a; f <= b; f += k) r.push(f); return r; }).filter((f) => f >= 0 && f < FILM.total);
 const sisa = new Set(), ada = (f) => fs.existsSync(jalur(f));
@@ -42,7 +43,7 @@ else { const sidik = (() => { const h = crypto.createHash('sha1'), j = (d) => fs
   if (shot) { const m = String(shot).toUpperCase().split(','), S = FILM.shot.filter((s) => m.includes(s.id)); if (!S.length) mati('Shot tidak dikenal. Pilihan: ' + FILM.shot.map((s) => s.id).join(' ')); for (const s of S) for (let f = s.a; f <= s.b; f++) fs.rmSync(jalur(f), { force: true }); }
   for (const f of daftar(arg('rentang') || '0-' + (FILM.total - 1))) if (!ada(f)) sisa.add(f); }
 const antre = [], KEL = cek ? 6 : 20; { let q = []; for (const f of sisa) { if (q.length && (q.length === KEL || Math.abs(f - q[q.length - 1]) > 30)) { antre.push(q); q = []; } q.push(f); } if (q.length) antre.push(q); }
-const TOT = sisa.size, N = Math.max(1, Math.min(8, +(arg('jendela') || Math.min(3, os.cpus().length))));
+const TOT = sisa.size, N = Math.max(1, Math.min(8, +(arg('jendela') || Math.min(uk === 'tajam' ? 2 : 3, os.cpus().length))));
 // ---------- server kecil ----------
 const pegang = {}, W = {}, awas = new Set(); let sudah3d = false, layar = 'headless', t0 = 0, siap = 0, info = '', tutup = false; const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.png': 'image/png' };
 const srv = http.createServer((q, s) => { const u = new URL(q.url, 'http://x'), w = u.searchParams.get('w'), ok = (o) => { s.writeHead(200, { 'Content-Type': 'application/json' }); s.end(JSON.stringify(o || {})); }; if (W[w]) W[w].t = Date.now();

@@ -106,7 +106,7 @@ def cek_suara(d):
     return L
 def cek_cek(d):
     from qc import kurang
-    n=data('project.json')['nama']; return rakit() or kurang()+templat(d,'thumb.json')+([] if Path(f'output/{n}-thumbnail.png').exists() else [f'Thumbnail belum ada: node tools/render.mjs --adegan THUMB --ukuran penuh && {PY} tools/thumb.py'])
+    n=data('project.json')['nama']; return rakit() or kurang()+templat(d,'thumb.json')+([] if Path(f'output/{n}-thumbnail.png').exists() else [f'Thumbnail belum ada: node tools/render.mjs --adegan THUMB --ukuran tajam && {PY} tools/thumb.py'])
 def cek_kirim(d):
     n=data('project.json')['nama']; return [] if any(Path(f'output/{n}{x}').exists() for x in('.mp4','-render.zip')) else ['Belum ada video atau ZIP render di folder output']
 
@@ -150,7 +150,7 @@ TAHAP={
     f'{PY} tools/qc.py',
     'Buka SEMUA check/qc/lihat-*.jpg, lalu isi check/review.md per shot dengan apa yang benar-benar kelihatan.',
     'Perbaiki yang cacat, ulangi qc.py sampai bersih.',
-    f'Isi thumb.json, lalu node tools/render.mjs --adegan THUMB --ukuran penuh && {PY} tools/thumb.py'],[
+    f'Isi thumb.json, lalu node tools/render.mjs --adegan THUMB --ukuran tajam && {PY} tools/thumb.py'],[
     'review.md tidak diisi tanpa membuka gambarnya, dan tidak diisi dengan skrip.'],cek_cek,()),
 'kirim':('Video akhir',['checks'],[],[
     'Di komputer pemilik film: node tools/render.mjs',

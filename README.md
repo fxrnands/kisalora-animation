@@ -111,7 +111,7 @@ Setiap ada film baru, ekstrak ZIP-nya, buka Terminal di folder itu, dan jalankan
 node render.mjs
 ```
 
-Videonya ada di folder `output`, tanpa watermark.
+Videonya ada di folder `output`, tanpa watermark. Kalau laptopmu lambat, pakai `node render.mjs --ringan`: kira-kira dua kali lebih cepat, gambarnya sedikit kurang tajam.
 
 ![Matahari terbenam, hujan, dan malam](images/special-shots.jpg)
 
